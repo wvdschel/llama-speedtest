@@ -1,0 +1,2 @@
+I want a Userscript to load into Tampermonkey that intercepts all instantiations of a WebAssembly module and logs all calls going into the module (so calls to the exports of the WA module) and out of the module (so any imports the module invokes).
+ 
