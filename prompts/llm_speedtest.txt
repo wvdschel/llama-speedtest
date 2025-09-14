@@ -1,0 +1,14 @@
+Make a command line tool in Rust that can be pointed to an OpenAI compatible base URL and:
+- present a list of available models to the user
+- let the user pick one or more models
+- run a series of prompts (loaded as text or json files from a user-specified directory) against each of the selected models
+- presents the user with a number of performance metrics, such as time to first response token, average throughput, and perhaps even a graph showing the token throughput over time using the kitty image output protocol.
+
+The user should be able to configure the following things in a config file provided as a command line argument:
+
+- openai API baseurl
+- auth token
+- model list to test against (optional - if missing provide the user with a list of models available on the server to pick from)
+- directory containing the prompts to test against the server
+- number of warmup rounds before starting the actual measurements
+- number of iterations to run each test prompt

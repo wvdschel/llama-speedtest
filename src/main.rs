@@ -1,8 +1,9 @@
 use anyhow::Result;
-use base64::Engine;
 use clap::Parser;
 use serde::{Deserialize, Serialize};
 use std::path::PathBuf;
+
+const WARMUP_PROMPT: &str = "How many R's are in the word Strawberry?";
 
 #[derive(Parser, Debug)]
 #[command(author, version, about, long_about = None)]
@@ -19,16 +20,18 @@ struct Config {
     prompt_directory: PathBuf,
     warmup_rounds: usize,
     iterations: usize,
+    retries: Option<usize>,
+    retry_delay: Option<u64>,
+    cooldown_delay: Option<u64>,
 }
 
-#[derive(Debug)]
+#[derive(Debug, Serialize, Deserialize)]
 struct BenchmarkResult {
     model: String,
     prompt: String,
     time_to_first_token_ms: f64,
     total_time_ms: f64,
     tokens_per_second: f64,
-    throughput_tokens_per_second: f64,
 }
 
 #[tokio::main]
@@ -46,8 +49,8 @@ async fn main() -> Result<()> {
     let (client, base_url) = create_openai_client(&config.openai_base_url, &config.auth_token)?;
 
     // Get available models if not specified in config
-    let models = match config.models {
-        Some(models) => models,
+    let models = match &config.models {
+        Some(models) => models.clone(),
         None => {
             println!("No models specified in config, fetching available models...");
             list_models(&client, &base_url).await?
@@ -67,31 +70,56 @@ async fn main() -> Result<()> {
     let prompts = load_prompts(&config.prompt_directory)?;
     println!("Loaded {} prompts", prompts.len());
 
+    // Load config values
+    let retries = config.retries.unwrap_or(1);
+    let retry_delay = config.retry_delay.unwrap_or(1);
+    let cooldown_delay = config.cooldown_delay.unwrap_or(10);
+
+    let warmup = &Prompt {
+        name: String::from("warmup"),
+        content: String::from(WARMUP_PROMPT),
+    };
+
     // Run actual benchmarks
     println!("Running benchmarks...");
     let mut all_results = Vec::new();
 
     for model in &selected_models {
         println!("Testing model: {}", model);
+
+        // Run warmup rounds
+        println!("  Running {} warmup rounds...", config.warmup_rounds);
+        for _ in 0..config.warmup_rounds {
+            let result = run_benchmark_with_retry(
+                &client,
+                &config.openai_base_url,
+                model,
+                warmup,
+                retries,
+                retry_delay,
+            )
+            .await?;
+            println!(
+                "    Warmup duration: {:0.2}s",
+                result.total_time_ms / 1000.0
+            );
+        }
+        println!("  Warmup completed");
         for prompt in &prompts {
-            println!("  Testing prompt: {}", prompt.name);
-            // Run warmup rounds
-            println!("    Running {} warmup rounds...", config.warmup_rounds);
-            for _ in 0..config.warmup_rounds {
-                run_benchmark_warmup(&client, &base_url, model, prompt).await?;
+            match run_prompt(model, prompt, &config).await {
+                Ok(avg_result) => {
+                    // TODO write result to file
+                    all_results.push(avg_result)
+                }
+                Err(_) => {
+                    println!(
+                        "Failed to run {}, it will not be included in results",
+                        model
+                    );
+                    break;
+                }
             }
-            println!("    Warmup completed");
-
-            let mut prompt_results = Vec::new();
-            for iteration in 0..config.iterations {
-                println!("    Iteration {}/{}", iteration + 1, config.iterations);
-                let result = run_benchmark(&client, &base_url, model, prompt).await?;
-                prompt_results.push(result);
-            }
-
-            // Calculate average metrics for this prompt
-            let avg_result = calculate_average_metrics(prompt_results);
-            all_results.push(avg_result);
+            tokio::time::sleep(tokio::time::Duration::from_secs(cooldown_delay)).await;
         }
     }
 
@@ -99,6 +127,37 @@ async fn main() -> Result<()> {
     display_results(&all_results);
 
     Ok(())
+}
+
+async fn run_prompt(model: &str, prompt: &Prompt, config: &Config) -> Result<BenchmarkResult> {
+    println!("  Testing prompt: {}", prompt.name);
+
+    // Create OpenAI client
+    let (client, _base_url) = create_openai_client(&config.openai_base_url, &config.auth_token)?;
+
+    // Override config with CLI arguments if provided
+    let retries = config.retries.unwrap_or(1);
+    let retry_delay = config.retry_delay.unwrap_or(1);
+
+    let mut prompt_results = Vec::new();
+    for iteration in 0..config.iterations {
+        print!("    Iteration {}/{}", iteration + 1, config.iterations);
+        let result = run_benchmark_with_retry(
+            &client,
+            &config.openai_base_url,
+            model,
+            prompt,
+            retries,
+            retry_delay,
+        )
+        .await?;
+
+        println!(": {:0.2}s", result.total_time_ms / 1000.0);
+        prompt_results.push(result);
+    }
+
+    // Calculate average metrics for this prompt
+    Ok(calculate_average_metrics(prompt_results))
 }
 
 fn load_config(config_path: &PathBuf) -> Result<Config> {
@@ -135,37 +194,49 @@ async fn list_models(client: &reqwest::Client, base_url: &str) -> Result<Vec<Str
         .collect())
 }
 
-async fn run_benchmark_warmup(
+async fn run_benchmark_with_retry(
     client: &reqwest::Client,
     base_url: &str,
     model: &str,
     prompt: &Prompt,
-) -> Result<()> {
-    // Simple warmup - just send the request without detailed timing
-    let _ = send_request(client, base_url, model, &prompt.content).await?;
-    Ok(())
-}
-
-async fn run_benchmark(
-    client: &reqwest::Client,
-    base_url: &str,
-    model: &str,
-    prompt: &Prompt,
+    max_retries: usize,
+    retry_delay: u64,
 ) -> Result<BenchmarkResult> {
-    let (time_to_first_token_ms, total_time_ms, tokens_generated) =
-        send_request_with_timing(client, base_url, model, &prompt.content).await?;
+    let mut attempts = 0;
 
-    let tokens_per_second = (tokens_generated as f64 / total_time_ms) * 1000.0;
-    let throughput_tokens_per_second = (tokens_generated as f64 / total_time_ms) * 1000.0;
+    loop {
+        match send_request_with_timing(client, base_url, model, &prompt.content).await {
+            Ok((time_to_first_token_ms, total_time_ms, tokens_generated)) => {
+                let tokens_per_second = (tokens_generated as f64 / total_time_ms) * 1000.0;
 
-    Ok(BenchmarkResult {
-        model: model.to_string(),
-        prompt: prompt.name.clone(),
-        time_to_first_token_ms,
-        total_time_ms,
-        tokens_per_second,
-        throughput_tokens_per_second,
-    })
+                return Ok(BenchmarkResult {
+                    model: model.to_string(),
+                    prompt: prompt.name.clone(),
+                    time_to_first_token_ms,
+                    total_time_ms,
+                    tokens_per_second,
+                });
+            }
+            Err(e) => {
+                attempts += 1;
+                if attempts > max_retries {
+                    return Err(anyhow::anyhow!(
+                        "Failed after {} retries: {}",
+                        max_retries,
+                        e
+                    ));
+                }
+                println!(
+                    "    Request failed (attempt {}/{}): {}. Retrying in {}s...",
+                    attempts,
+                    max_retries + 1,
+                    e,
+                    retry_delay
+                );
+                tokio::time::sleep(tokio::time::Duration::from_secs(retry_delay)).await;
+            }
+        }
+    }
 }
 
 async fn send_request(
@@ -173,7 +244,7 @@ async fn send_request(
     base_url: &str,
     model: &str,
     content: &str,
-) -> Result<String> {
+) -> Result<ChatResponse> {
     let request = ChatRequest {
         model: model.to_string(),
         messages: vec![Message {
@@ -195,7 +266,7 @@ async fn send_request(
     }
 
     let chat_response: ChatResponse = response.json().await?;
-    Ok(chat_response.choices[0].message.content.clone())
+    Ok(chat_response)
 }
 
 async fn send_request_with_timing(
@@ -213,7 +284,7 @@ async fn send_request_with_timing(
 
     let total_time = start_time.elapsed().as_millis() as f64;
     let time_to_first_token_ms = time_to_first_token.elapsed().as_millis() as f64;
-    let tokens_received = response.split_whitespace().count();
+    let tokens_received = response.usage.completion_tokens as usize;
 
     Ok((time_to_first_token_ms, total_time, tokens_received))
 }
@@ -232,11 +303,6 @@ fn calculate_average_metrics(results: Vec<BenchmarkResult>) -> BenchmarkResult {
         results.iter().map(|r| r.total_time_ms).sum::<f64>() / results.len() as f64;
     let avg_tokens_per_sec =
         results.iter().map(|r| r.tokens_per_second).sum::<f64>() / results.len() as f64;
-    let avg_throughput = results
-        .iter()
-        .map(|r| r.throughput_tokens_per_second)
-        .sum::<f64>()
-        / results.len() as f64;
 
     BenchmarkResult {
         model: results[0].model.clone(),
@@ -244,7 +310,6 @@ fn calculate_average_metrics(results: Vec<BenchmarkResult>) -> BenchmarkResult {
         time_to_first_token_ms: avg_time_to_first,
         total_time_ms: avg_total_time,
         tokens_per_second: avg_tokens_per_sec,
-        throughput_tokens_per_second: avg_throughput,
     }
 }
 
@@ -260,63 +325,7 @@ fn display_results(results: &[BenchmarkResult]) {
         );
         println!("Total time: {:.2} ms", result.total_time_ms);
         println!("Tokens per second: {:.2}", result.tokens_per_second);
-        println!(
-            "Throughput: {:.2} tokens/sec",
-            result.throughput_tokens_per_second
-        );
     }
-
-    // Generate and display throughput graph using kitty image protocol
-    if let Err(e) = display_throughput_graph(results) {
-        eprintln!("Warning: Could not display throughput graph: {}", e);
-    }
-}
-
-fn display_throughput_graph(results: &[BenchmarkResult]) -> Result<()> {
-    if results.is_empty() {
-        return Ok(());
-    }
-
-    // Find max throughput for scaling
-    let max_throughput = results
-        .iter()
-        .map(|r| r.throughput_tokens_per_second)
-        .fold(0.0, f64::max);
-
-    let width = 60;
-    let height = 20;
-
-    // Create ASCII art graph
-    let mut graph = vec![vec![' '; width]; height];
-
-    // Plot data points
-    for (i, result) in results.iter().enumerate() {
-        if i >= width {
-            break;
-        }
-
-        let normalized = result.throughput_tokens_per_second / max_throughput;
-        let y_pos = ((1.0 - normalized) * (height - 1) as f64).round() as usize;
-
-        if y_pos < height {
-            graph[y_pos][i] = '█';
-        }
-    }
-
-    // Convert to string and encode for kitty protocol
-    let graph_str = graph
-        .iter()
-        .map(|row| row.iter().collect::<String>())
-        .collect::<Vec<_>>()
-        .join("\n");
-
-    let base64_graph = base64::engine::general_purpose::STANDARD.encode(graph_str.as_bytes());
-
-    // Display using kitty protocol
-    println!("\n[ASCII Graph: Throughput Comparison]");
-    println!("\x1b_Gf=100,a=T,t=ASCII;{}\x1b\\", base64_graph);
-
-    Ok(())
 }
 
 #[derive(Debug, Serialize, Deserialize)]

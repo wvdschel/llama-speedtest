@@ -1,10 +1,15 @@
 {
   "openai_base_url": "http://localhost:9292/v1",
   "auth_token": "sk-1234567890",
-  "models": [
+  "models": ["gpt-oss-20b"],
+  "more_models": [
     "devstral-small", "ernie", "gemma3", "glm-4.5-air", "gpt-oss-120b", "gpt-oss-20b", "magistral-small", "mistral-small",
-    "qwen2.5-coder-1.5b", "qwen2.5-coder-3b", "qwen2.5-coder-7b", "qwen3", "qwen3-coder", "seed-oss-36b"],
+    "qwen2.5-coder-1.5b", "qwen2.5-coder-3b", "qwen2.5-coder-7b", "qwen3", "qwen3-coder", "seed-oss-36b"
+  ],
   "prompt_directory": "./prompts",
   "warmup_rounds": 2,
-  "iterations": 3
+  "iterations": 3,
+  "retries": 3,
+  "retry_delay": 1,
+  "cooldown_delay": 10
 }
