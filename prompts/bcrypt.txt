@@ -1,0 +1,2 @@
+What kind of encoding or hash is this string? "$2y$10$rsDnXqUYbHmhuFxZcBrAReyISyK7OslkFga.5fRFDv7jH7oXFsSb2"
+Explain to me how it works and what its purpose is.

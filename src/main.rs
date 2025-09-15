@@ -25,10 +25,11 @@ struct Config {
     cooldown_delay: Option<u64>,
 }
 
-#[derive(Debug, Serialize, Deserialize)]
+#[derive(Debug, Serialize, Deserialize, Clone)]
 struct BenchmarkResult {
     model: String,
     prompt: String,
+    token_count: usize,
     time_to_first_token_ms: f64,
     total_time_ms: f64,
     tokens_per_second: f64,
@@ -86,6 +87,7 @@ async fn main() -> Result<()> {
 
     for model in &selected_models {
         println!("Testing model: {}", model);
+        let mut model_results = Vec::new();
 
         // Run warmup rounds
         println!("  Running {} warmup rounds...", config.warmup_rounds);
@@ -109,7 +111,7 @@ async fn main() -> Result<()> {
             match run_prompt(model, prompt, &config).await {
                 Ok(avg_result) => {
                     // TODO write result to file
-                    all_results.push(avg_result)
+                    model_results.push(avg_result)
                 }
                 Err(_) => {
                     println!(
@@ -121,9 +123,13 @@ async fn main() -> Result<()> {
             }
             tokio::time::sleep(tokio::time::Duration::from_secs(cooldown_delay)).await;
         }
+
+        let avg_result = calculate_average_metrics(model_results, Some("all"));
+        display_results(&vec![avg_result.clone()]);
+
+        all_results.push(avg_result)
     }
 
-    // Display results
     display_results(&all_results);
 
     Ok(())
@@ -152,12 +158,12 @@ async fn run_prompt(model: &str, prompt: &Prompt, config: &Config) -> Result<Ben
         )
         .await?;
 
-        println!(": {:0.2}s", result.total_time_ms / 1000.0);
+        println!(": {} tokens in {:0.2}s", result.token_count, result.total_time_ms / 1000.0);
         prompt_results.push(result);
     }
 
     // Calculate average metrics for this prompt
-    Ok(calculate_average_metrics(prompt_results))
+    Ok(calculate_average_metrics(prompt_results, None))
 }
 
 fn load_config(config_path: &PathBuf) -> Result<Config> {
@@ -206,12 +212,13 @@ async fn run_benchmark_with_retry(
 
     loop {
         match send_request_with_timing(client, base_url, model, &prompt.content).await {
-            Ok((time_to_first_token_ms, total_time_ms, tokens_generated)) => {
-                let tokens_per_second = (tokens_generated as f64 / total_time_ms) * 1000.0;
+            Ok((time_to_first_token_ms, total_time_ms, token_count)) => {
+                let tokens_per_second = (token_count as f64 / total_time_ms) * 1000.0;
 
                 return Ok(BenchmarkResult {
                     model: model.to_string(),
                     prompt: prompt.name.clone(),
+                    token_count,
                     time_to_first_token_ms,
                     total_time_ms,
                     tokens_per_second,
@@ -251,8 +258,8 @@ async fn send_request(
             role: "user".to_string(),
             content: content.to_string(),
         }],
-        temperature: Some(0.0), // For deterministic results
-        max_tokens: Some(100),  // Limit response size
+        temperature: Some(0.8),
+        max_tokens: Some(4000),
     };
 
     let response = client
@@ -289,7 +296,7 @@ async fn send_request_with_timing(
     Ok((time_to_first_token_ms, total_time, tokens_received))
 }
 
-fn calculate_average_metrics(results: Vec<BenchmarkResult>) -> BenchmarkResult {
+fn calculate_average_metrics(results: Vec<BenchmarkResult>, prompt: Option<&str>) -> BenchmarkResult {
     if results.is_empty() {
         panic!("Cannot calculate average of empty results");
     }
@@ -299,16 +306,18 @@ fn calculate_average_metrics(results: Vec<BenchmarkResult>) -> BenchmarkResult {
         .map(|r| r.time_to_first_token_ms)
         .sum::<f64>()
         / results.len() as f64;
-    let avg_total_time =
-        results.iter().map(|r| r.total_time_ms).sum::<f64>() / results.len() as f64;
-    let avg_tokens_per_sec =
-        results.iter().map(|r| r.tokens_per_second).sum::<f64>() / results.len() as f64;
+    let total_time =
+        results.iter().map(|r| r.total_time_ms).sum();
+    let total_tokens =
+        results.iter().map(|r| r.token_count).sum();
+    let avg_tokens_per_sec = total_tokens as f64 / total_time * 1000f64;
 
     BenchmarkResult {
         model: results[0].model.clone(),
-        prompt: results[0].prompt.clone(),
+        prompt: String::from(prompt.unwrap_or(results[0].prompt.as_str())),
         time_to_first_token_ms: avg_time_to_first,
-        total_time_ms: avg_total_time,
+        token_count: total_tokens,
+        total_time_ms: total_time,
         tokens_per_second: avg_tokens_per_sec,
     }
 }
@@ -323,8 +332,9 @@ fn display_results(results: &[BenchmarkResult]) {
             "Time to first token: {:.2} ms",
             result.time_to_first_token_ms
         );
-        println!("Total time: {:.2} ms", result.total_time_ms);
-        println!("Tokens per second: {:.2}", result.tokens_per_second);
+        println!("Total output tokens: {:.2}", result.token_count);
+        println!("Total time: {:.2}s", result.total_time_ms / 1000f64);
+        println!("Tokens per second: {:.2}\n", result.tokens_per_second);
     }
 }
 

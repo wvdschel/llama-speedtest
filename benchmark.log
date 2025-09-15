@@ -1,0 +1,302 @@
+Sep 15 17:46:14 Llama Speed Test - Benchmarking OpenAI-compatible models
+Sep 15 17:46:14 Config file: "config.json"
+Sep 15 17:46:14 Configuration loaded successfully
+Sep 15 17:46:14 Available models: qwen3-coder, gpt-oss-20b, gpt-oss-120b, glm-4.5-air, devstral-small, ernie
+Sep 15 17:46:14 Loaded 9 prompts
+Sep 15 17:46:14 Running benchmarks...
+Sep 15 17:46:14 Testing model: qwen3-coder
+Sep 15 17:46:14   Running 1 warmup rounds...
+Sep 15 17:46:37     Warmup duration: 22.94s
+Sep 15 17:46:37   Warmup completed
+Sep 15 17:46:37   Testing prompt: simple
+Sep 15 17:46:37     Iteration 1/2: 8 tokens in 0.36s
+Sep 15 17:46:37     Iteration 2/2: 8 tokens in 0.13s
+Sep 15 17:46:47   Testing prompt: complex
+Sep 15 17:46:52     Iteration 1/2: 281 tokens in 4.72s
+Sep 15 17:46:56     Iteration 2/2: 293 tokens in 4.62s
+Sep 15 17:47:06   Testing prompt: math
+Sep 15 17:47:09     Iteration 1/2: 178 tokens in 3.02s
+Sep 15 17:47:12     Iteration 2/2: 184 tokens in 2.82s
+Sep 15 17:47:22   Testing prompt: tampermonkey
+Sep 15 17:47:46     Iteration 1/2: 1428 tokens in 23.75s
+Sep 15 17:48:10     Iteration 2/2: 1486 tokens in 24.02s
+Sep 15 17:48:20   Testing prompt: llm_speedtest
+Sep 15 17:49:10     Iteration 1/2: 2850 tokens in 49.46s
+Sep 15 17:49:56     Iteration 2/2: 2737 tokens in 46.00s
+Sep 15 17:50:06   Testing prompt: murder_mystery
+Sep 15 17:50:37     Iteration 1/2: 1806 tokens in 31.08s
+Sep 15 17:51:07     Iteration 2/2: 1803 tokens in 30.37s
+Sep 15 17:51:17   Testing prompt: bcrypt
+Sep 15 17:51:25     Iteration 1/2: 480 tokens in 8.00s
+Sep 15 17:51:31     Iteration 2/2: 397 tokens in 6.34s
+Sep 15 17:51:41   Testing prompt: tv_show_recommendations
+Sep 15 17:51:43     Iteration 1/2: 61 tokens in 1.16s
+Sep 15 17:51:44     Iteration 2/2: 90 tokens in 1.39s
+Sep 15 17:51:54   Testing prompt: ssh_socks_go
+Sep 15 17:52:41     Iteration 1/2: 2779 tokens in 46.74s
+Sep 15 17:53:28     Iteration 2/2: 2868 tokens in 47.78s
+Sep 15 17:53:38 
+Sep 15 17:53:38 === BENCHMARK RESULTS ===
+Sep 15 17:53:38 
+Sep 15 17:53:38 Model: qwen3-coder
+Sep 15 17:53:38 Prompt: all
+Sep 15 17:53:38 Time to first token: 18430.72 ms
+Sep 15 17:53:38 Total output tokens: 19737
+Sep 15 17:53:38 Total time: 331.75s
+Sep 15 17:53:38 Tokens per second: 59.49
+Sep 15 17:53:38 
+Sep 15 17:53:38 Testing model: gpt-oss-20b
+Sep 15 17:53:38   Running 1 warmup rounds...
+Sep 15 17:53:52     Warmup duration: 13.47s
+Sep 15 17:53:52   Warmup completed
+Sep 15 17:53:52   Testing prompt: simple
+Sep 15 17:53:53     Iteration 1/2: 35 tokens in 0.65s
+Sep 15 17:53:53     Iteration 2/2: 34 tokens in 0.50s
+Sep 15 17:54:03   Testing prompt: complex
+Sep 15 17:54:15     Iteration 1/2: 804 tokens in 11.90s
+Sep 15 17:54:32     Iteration 2/2: 1150 tokens in 17.48s
+Sep 15 17:54:42   Testing prompt: math
+Sep 15 17:54:46     Iteration 1/2: 206 tokens in 3.05s
+Sep 15 17:54:49     Iteration 2/2: 207 tokens in 3.00s
+Sep 15 17:54:59   Testing prompt: tampermonkey
+Sep 15 17:56:02     Iteration 1/2: 4000 tokens in 63.08s
+Sep 15 17:57:05     Iteration 2/2: 4000 tokens in 63.23s
+Sep 15 17:57:15   Testing prompt: llm_speedtest
+Sep 15 17:58:18     Iteration 1/2: 4000 tokens in 63.30s
+Sep 15 17:59:22     Iteration 2/2: 4000 tokens in 63.34s
+Sep 15 17:59:32   Testing prompt: murder_mystery
+Sep 15 18:00:03     Iteration 1/2: 2028 tokens in 31.50s
+Sep 15 18:00:45     Iteration 2/2: 2702 tokens in 42.05s
+Sep 15 18:00:55   Testing prompt: bcrypt
+Sep 15 18:01:54     Iteration 1/2: 3751 tokens in 58.97s
+Sep 15 18:02:34     Iteration 2/2: 2596 tokens in 40.20s
+Sep 15 18:02:44   Testing prompt: tv_show_recommendations
+Sep 15 18:02:46     Iteration 1/2: 93 tokens in 1.46s
+Sep 15 18:02:47     Iteration 2/2: 98 tokens in 1.42s
+Sep 15 18:02:57   Testing prompt: ssh_socks_go
+Sep 15 18:03:56     Iteration 1/2: 3753 tokens in 58.95s
+Sep 15 18:04:51     Iteration 2/2: 3506 tokens in 54.92s
+Sep 15 18:05:01 
+Sep 15 18:05:01 === BENCHMARK RESULTS ===
+Sep 15 18:05:01 
+Sep 15 18:05:01 Model: gpt-oss-20b
+Sep 15 18:05:01 Prompt: all
+Sep 15 18:05:01 Time to first token: 32166.72 ms
+Sep 15 18:05:01 Total output tokens: 36963
+Sep 15 18:05:01 Total time: 579.00s
+Sep 15 18:05:01 Tokens per second: 63.84
+Sep 15 18:05:01 
+Sep 15 18:05:01 Testing model: gpt-oss-120b
+Sep 15 18:05:01   Running 1 warmup rounds...
+Sep 15 18:06:03     Warmup duration: 62.31s
+Sep 15 18:06:03   Warmup completed
+Sep 15 18:06:03   Testing prompt: simple
+Sep 15 18:06:07     Iteration 1/2: 40 tokens in 3.84s
+Sep 15 18:06:10     Iteration 2/2: 41 tokens in 2.69s
+Sep 15 18:06:20   Testing prompt: complex
+Sep 15 18:07:51     Iteration 1/2: 1203 tokens in 91.00s
+Sep 15 18:09:07     Iteration 2/2: 1120 tokens in 76.04s
+Sep 15 18:09:17   Testing prompt: math
+Sep 15 18:09:38     Iteration 1/2: 228 tokens in 21.31s
+Sep 15 18:09:50     Iteration 2/2: 152 tokens in 11.38s
+Sep 15 18:10:00   Testing prompt: tampermonkey
+Sep 15 18:14:59     Iteration 1/2: 4000 tokens in 299.21s
+Sep 15 18:19:14     Iteration 2/2: 3636 tokens in 255.15s
+Sep 15 18:19:24   Testing prompt: llm_speedtest
+Sep 15 18:24:28     Iteration 1/2: 4000 tokens in 304.36s
+Sep 15 18:29:29     Iteration 2/2: 4000 tokens in 300.92s
+Sep 15 18:29:39   Testing prompt: murder_mystery
+Sep 15 18:33:12     Iteration 1/2: 2929 tokens in 212.10s
+Sep 15 18:36:31     Iteration 2/2: 3059 tokens in 198.85s
+Sep 15 18:36:41   Testing prompt: bcrypt
+Sep 15 18:39:49     Iteration 1/2: 2393 tokens in 188.17s
+Sep 15 18:42:54     Iteration 2/2: 2443 tokens in 185.15s
+Sep 15 18:43:04   Testing prompt: tv_show_recommendations
+Sep 15 18:43:10     Iteration 1/2: 59 tokens in 5.68s
+Sep 15 18:43:16     Iteration 2/2: 91 tokens in 5.88s
+Sep 15 18:43:26   Testing prompt: ssh_socks_go
+Sep 15 18:48:17     Iteration 1/2: 4000 tokens in 291.36s
+Sep 15 18:52:49     Iteration 2/2: 3855 tokens in 271.90s
+Sep 15 18:52:59 
+Sep 15 18:52:59 === BENCHMARK RESULTS ===
+Sep 15 18:52:59 
+Sep 15 18:52:59 Model: gpt-oss-120b
+Sep 15 18:52:59 Prompt: all
+Sep 15 18:52:59 Time to first token: 151387.44 ms
+Sep 15 18:52:59 Total output tokens: 37249
+Sep 15 18:52:59 Total time: 2724.97s
+Sep 15 18:52:59 Tokens per second: 13.67
+Sep 15 18:52:59 
+Sep 15 18:52:59 Testing model: glm-4.5-air
+Sep 15 18:52:59   Running 1 warmup rounds...
+Sep 15 18:55:45     Warmup duration: 165.73s
+Sep 15 18:55:45   Warmup completed
+Sep 15 18:55:45   Testing prompt: simple
+Sep 15 18:56:15     Iteration 1/2: 251 tokens in 30.16s
+Sep 15 18:56:44     Iteration 2/2: 268 tokens in 29.15s
+Sep 15 18:56:54   Testing prompt: complex
+Sep 15 18:59:59     Iteration 1/2: 1557 tokens in 185.02s
+Sep 15 19:03:10     Iteration 2/2: 1612 tokens in 190.62s
+Sep 15 19:03:20   Testing prompt: math
+Sep 15 19:04:54     Iteration 1/2: 793 tokens in 93.97s
+Sep 15 19:06:02     Iteration 2/2: 616 tokens in 68.61s
+Sep 15 19:06:12   Testing prompt: tampermonkey
+Sep 15 19:15:19     Iteration 1/2: 4000 tokens in 547.08s
+Sep 15 19:24:45     Iteration 2/2: 4000 tokens in 566.13s
+Sep 15 19:24:55   Testing prompt: llm_speedtest
+Sep 15 19:35:10     Iteration 1/2: 4000 tokens in 614.23s
+Sep 15 19:45:09     Iteration 2/2: 4000 tokens in 599.54s
+Sep 15 19:45:19   Testing prompt: murder_mystery
+Sep 15 19:54:04     Iteration 1/2: 3635 tokens in 524.61s
+Sep 15 20:02:33     Iteration 2/2: 3694 tokens in 508.89s
+Sep 15 20:02:43   Testing prompt: bcrypt
+Sep 15 20:07:06     Iteration 1/2: 2121 tokens in 262.81s
+Sep 15 20:11:01     Iteration 2/2: 1966 tokens in 235.63s
+Sep 15 20:11:11   Testing prompt: tv_show_recommendations
+Sep 15 20:11:36     Iteration 1/2: 233 tokens in 24.49s
+Sep 15 20:13:59     Iteration 2/2: 1245 tokens in 143.43s
+Sep 15 20:14:09   Testing prompt: ssh_socks_go
+Sep 15 20:23:01     Iteration 1/2: 4000 tokens in 531.59s
+Sep 15 20:31:56     Iteration 2/2: 4000 tokens in 534.75s
+Sep 15 20:32:06 
+Sep 15 20:32:06 === BENCHMARK RESULTS ===
+Sep 15 20:32:06 
+Sep 15 20:32:06 Model: glm-4.5-air
+Sep 15 20:32:06 Prompt: all
+Sep 15 20:32:06 Time to first token: 316150.83 ms
+Sep 15 20:32:06 Total output tokens: 41991
+Sep 15 20:32:06 Total time: 5690.72s
+Sep 15 20:32:06 Tokens per second: 7.38
+Sep 15 20:32:06 
+Sep 15 20:32:06 Testing model: devstral-small
+Sep 15 20:32:06   Running 1 warmup rounds...
+Sep 15 20:32:26     Warmup duration: 19.90s
+Sep 15 20:32:26   Warmup completed
+Sep 15 20:32:26   Testing prompt: simple
+Sep 15 20:32:31     Iteration 1/2: 82 tokens in 5.77s
+Sep 15 20:32:32     Iteration 2/2: 8 tokens in 0.56s
+Sep 15 20:32:42   Testing prompt: complex
+Sep 15 20:33:09     Iteration 1/2: 399 tokens in 27.23s
+Sep 15 20:33:38     Iteration 2/2: 428 tokens in 28.94s
+Sep 15 20:33:48   Testing prompt: math
+Sep 15 20:33:53     Iteration 1/2: 71 tokens in 5.02s
+Sep 15 20:34:01     Iteration 2/2: 115 tokens in 7.76s
+Sep 15 20:34:11   Testing prompt: tampermonkey
+Sep 15 20:35:27     Iteration 1/2: 1104 tokens in 75.64s
+Sep 15 20:36:15     Iteration 2/2: 708 tokens in 47.92s
+Sep 15 20:36:25   Testing prompt: llm_speedtest
+Sep 15 20:38:43     Iteration 1/2: 1978 tokens in 137.88s
+Sep 15 20:40:34     Iteration 2/2: 1628 tokens in 111.40s
+Sep 15 20:40:44   Testing prompt: murder_mystery
+Sep 15 20:42:01     Iteration 1/2: 1091 tokens in 77.20s
+Sep 15 20:43:07     Iteration 2/2: 967 tokens in 65.85s
+Sep 15 20:43:17   Testing prompt: bcrypt
+Sep 15 20:44:00     Iteration 1/2: 629 tokens in 43.37s
+Sep 15 20:44:56     Iteration 2/2: 814 tokens in 55.17s
+Sep 15 20:45:06   Testing prompt: tv_show_recommendations
+Sep 15 20:45:07     Iteration 1/2: 24 tokens in 1.61s
+Sep 15 20:45:08     Iteration 2/2: 10 tokens in 0.67s
+Sep 15 20:45:18   Testing prompt: ssh_socks_go
+Sep 15 20:46:59     Iteration 1/2: 1483 tokens in 101.31s
+Sep 15 20:48:00     Iteration 2/2: 900 tokens in 60.93s
+Sep 15 20:48:10 
+Sep 15 20:48:10 === BENCHMARK RESULTS ===
+Sep 15 20:48:10 
+Sep 15 20:48:10 Model: devstral-small
+Sep 15 20:48:10 Prompt: all
+Sep 15 20:48:10 Time to first token: 47458.89 ms
+Sep 15 20:48:10 Total output tokens: 12439
+Sep 15 20:48:10 Total time: 854.26s
+Sep 15 20:48:10 Tokens per second: 14.56
+Sep 15 20:48:10 
+Sep 15 20:48:10 Testing model: ernie
+Sep 15 20:48:10   Running 1 warmup rounds...
+Sep 15 20:49:30     Warmup duration: 79.83s
+Sep 15 20:49:30   Warmup completed
+Sep 15 20:49:30   Testing prompt: simple
+Sep 15 20:50:39     Iteration 1/2: 4000 tokens in 69.02s
+Sep 15 20:51:48     Iteration 2/2: 4000 tokens in 68.92s
+Sep 15 20:51:58   Testing prompt: complex
+Sep 15 20:53:07     Iteration 1/2: 4000 tokens in 69.10s
+Sep 15 20:54:16     Iteration 2/2: 4000 tokens in 68.94s
+Sep 15 20:54:26   Testing prompt: math
+Sep 15 20:55:35     Iteration 1/2: 4000 tokens in 69.13s
+Sep 15 20:56:44     Iteration 2/2: 4000 tokens in 68.91s
+Sep 15 20:56:54   Testing prompt: tampermonkey
+Sep 15 20:58:03     Iteration 1/2: 4000 tokens in 69.35s
+Sep 15 20:59:12     Iteration 2/2: 4000 tokens in 68.99s
+Sep 15 20:59:22   Testing prompt: llm_speedtest
+Sep 15 21:00:32     Iteration 1/2: 4000 tokens in 69.67s
+Sep 15 21:01:41     Iteration 2/2: 4000 tokens in 69.23s
+Sep 15 21:01:51   Testing prompt: murder_mystery
+Sep 15 21:03:01     Iteration 1/2: 4000 tokens in 69.89s
+Sep 15 21:04:11     Iteration 2/2: 4000 tokens in 69.43s
+Sep 15 21:04:21   Testing prompt: bcrypt
+Sep 15 21:05:30     Iteration 1/2: 4000 tokens in 69.25s
+Sep 15 21:06:39     Iteration 2/2: 4000 tokens in 68.99s
+Sep 15 21:06:49   Testing prompt: tv_show_recommendations
+Sep 15 21:07:58     Iteration 1/2: 4000 tokens in 69.11s
+Sep 15 21:09:07     Iteration 2/2: 4000 tokens in 68.86s
+Sep 15 21:09:17   Testing prompt: ssh_socks_go
+Sep 15 21:10:26     Iteration 1/2: 4000 tokens in 69.09s
+Sep 15 21:11:35     Iteration 2/2: 4000 tokens in 68.86s
+Sep 15 21:11:45 
+Sep 15 21:11:45 === BENCHMARK RESULTS ===
+Sep 15 21:11:45 
+Sep 15 21:11:45 Model: ernie
+Sep 15 21:11:45 Prompt: all
+Sep 15 21:11:45 Time to first token: 69152.39 ms
+Sep 15 21:11:45 Total output tokens: 72000
+Sep 15 21:11:45 Total time: 1244.74s
+Sep 15 21:11:45 Tokens per second: 57.84
+Sep 15 21:11:45 
+Sep 15 21:11:45 
+Sep 15 21:11:45 === BENCHMARK RESULTS ===
+Sep 15 21:11:45 
+Sep 15 21:11:45 Model: qwen3-coder
+Sep 15 21:11:45 Prompt: all
+Sep 15 21:11:45 Time to first token: 18430.72 ms
+Sep 15 21:11:45 Total output tokens: 19737
+Sep 15 21:11:45 Total time: 331.75s
+Sep 15 21:11:45 Tokens per second: 59.49
+Sep 15 21:11:45 
+Sep 15 21:11:45 
+Sep 15 21:11:45 Model: gpt-oss-20b
+Sep 15 21:11:45 Prompt: all
+Sep 15 21:11:45 Time to first token: 32166.72 ms
+Sep 15 21:11:45 Total output tokens: 36963
+Sep 15 21:11:45 Total time: 579.00s
+Sep 15 21:11:45 Tokens per second: 63.84
+Sep 15 21:11:45 
+Sep 15 21:11:45 
+Sep 15 21:11:45 Model: gpt-oss-120b
+Sep 15 21:11:45 Prompt: all
+Sep 15 21:11:45 Time to first token: 151387.44 ms
+Sep 15 21:11:45 Total output tokens: 37249
+Sep 15 21:11:45 Total time: 2724.97s
+Sep 15 21:11:45 Tokens per second: 13.67
+Sep 15 21:11:45 
+Sep 15 21:11:45 
+Sep 15 21:11:45 Model: glm-4.5-air
+Sep 15 21:11:45 Prompt: all
+Sep 15 21:11:45 Time to first token: 316150.83 ms
+Sep 15 21:11:45 Total output tokens: 41991
+Sep 15 21:11:45 Total time: 5690.72s
+Sep 15 21:11:45 Tokens per second: 7.38
+Sep 15 21:11:45 
+Sep 15 21:11:45 
+Sep 15 21:11:45 Model: devstral-small
+Sep 15 21:11:45 Prompt: all
+Sep 15 21:11:45 Time to first token: 47458.89 ms
+Sep 15 21:11:45 Total output tokens: 12439
+Sep 15 21:11:45 Total time: 854.26s
+Sep 15 21:11:45 Tokens per second: 14.56
+Sep 15 21:11:45 
+Sep 15 21:11:45 
+Sep 15 21:11:45 Model: ernie
+Sep 15 21:11:45 Prompt: all
+Sep 15 21:11:45 Time to first token: 69152.39 ms
+Sep 15 21:11:45 Total output tokens: 72000
+Sep 15 21:11:45 Total time: 1244.74s
+Sep 15 21:11:45 Tokens per second: 57.84
+Sep 15 21:11:45 
