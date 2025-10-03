@@ -1,11 +1,12 @@
 {
   "openai_base_url": "http://127.0.0.1:9292/v1",
   "auth_token": "sk-1234567890",
-  "models": [ "qwen3-coder", "gpt-oss-20b", "gpt-oss-120b", "glm-4.5-air", "devstral-small", "ernie"],
+  "models": [ "glm-4.5-air", "glm-4.5-air-code"],
   "prompt_directory": "./prompts",
   "warmup_rounds": 1,
-  "iterations": 2,
+  "iterations": 1,
   "retries": 3,
   "retry_delay": 1,
-  "cooldown_delay": 10
+  "cooldown_delay": 7,
+  "max_tokens": 8000
 }

@@ -23,6 +23,7 @@ struct Config {
     retries: Option<usize>,
     retry_delay: Option<u64>,
     cooldown_delay: Option<u64>,
+    max_tokens: Option<u32>,
 }
 
 #[derive(Debug, Serialize, Deserialize, Clone)]
@@ -32,7 +33,7 @@ struct BenchmarkResult {
     token_count: usize,
     time_to_first_token_ms: f64,
     total_time_ms: f64,
-    tokens_per_second: f64,
+    avg_tokens_per_second: f64,
 }
 
 #[tokio::main]
@@ -99,6 +100,7 @@ async fn main() -> Result<()> {
                 warmup,
                 retries,
                 retry_delay,
+                config.max_tokens.unwrap_or(4000),
             )
             .await?;
             println!(
@@ -107,24 +109,28 @@ async fn main() -> Result<()> {
             );
         }
         println!("  Warmup completed");
-        for prompt in &prompts {
-            match run_prompt(model, prompt, &config).await {
-                Ok(avg_result) => {
-                    // TODO write result to file
-                    model_results.push(avg_result)
+
+        for iteration in 0..config.iterations {
+            println!("  Iteration {}/{}", iteration + 1, config.iterations);
+            for prompt in &prompts {
+                match run_prompt(model, prompt, &config).await {
+                    Ok(result) => {
+                        // TODO write result to file
+                        model_results.push(result)
+                    }
+                    Err(_) => {
+                        println!(
+                            "Failed to run {}, it will not be included in results",
+                            model
+                        );
+                        break;
+                    }
                 }
-                Err(_) => {
-                    println!(
-                        "Failed to run {}, it will not be included in results",
-                        model
-                    );
-                    break;
-                }
+                tokio::time::sleep(tokio::time::Duration::from_secs(cooldown_delay)).await;
             }
-            tokio::time::sleep(tokio::time::Duration::from_secs(cooldown_delay)).await;
         }
 
-        let avg_result = calculate_average_metrics(model_results, Some("all"));
+        let avg_result = calculate_aggregate_metrics(model_results, Some("all"));
         display_results(&vec![avg_result.clone()]);
 
         all_results.push(avg_result)
@@ -136,7 +142,7 @@ async fn main() -> Result<()> {
 }
 
 async fn run_prompt(model: &str, prompt: &Prompt, config: &Config) -> Result<BenchmarkResult> {
-    println!("  Testing prompt: {}", prompt.name);
+    print!("      Prompt: {}", prompt.name);
 
     // Create OpenAI client
     let (client, _base_url) = create_openai_client(&config.openai_base_url, &config.auth_token)?;
@@ -145,25 +151,24 @@ async fn run_prompt(model: &str, prompt: &Prompt, config: &Config) -> Result<Ben
     let retries = config.retries.unwrap_or(1);
     let retry_delay = config.retry_delay.unwrap_or(1);
 
-    let mut prompt_results = Vec::new();
-    for iteration in 0..config.iterations {
-        print!("    Iteration {}/{}", iteration + 1, config.iterations);
-        let result = run_benchmark_with_retry(
-            &client,
-            &config.openai_base_url,
-            model,
-            prompt,
-            retries,
-            retry_delay,
-        )
-        .await?;
+    let result = run_benchmark_with_retry(
+        &client,
+        &config.openai_base_url,
+        model,
+        prompt,
+        retries,
+        retry_delay,
+        config.max_tokens.unwrap_or(4000),
+    )
+    .await?;
 
-        println!(": {} tokens in {:0.2}s", result.token_count, result.total_time_ms / 1000.0);
-        prompt_results.push(result);
-    }
-
-    // Calculate average metrics for this prompt
-    Ok(calculate_average_metrics(prompt_results, None))
+    println!(
+        " - {} tokens in {:0.2}s - {:0.2} tokens/s",
+        result.token_count,
+        result.total_time_ms / 1000.0,
+        result.token_count as f64 / (result.total_time_ms as f64 / 1000.0)
+    );
+    Ok(result)
 }
 
 fn load_config(config_path: &PathBuf) -> Result<Config> {
@@ -207,11 +212,12 @@ async fn run_benchmark_with_retry(
     prompt: &Prompt,
     max_retries: usize,
     retry_delay: u64,
+    max_tokens: u32,
 ) -> Result<BenchmarkResult> {
     let mut attempts = 0;
 
     loop {
-        match send_request_with_timing(client, base_url, model, &prompt.content).await {
+        match send_request_with_timing(client, base_url, model, &prompt.content, max_tokens).await {
             Ok((time_to_first_token_ms, total_time_ms, token_count)) => {
                 let tokens_per_second = (token_count as f64 / total_time_ms) * 1000.0;
 
@@ -221,7 +227,7 @@ async fn run_benchmark_with_retry(
                     token_count,
                     time_to_first_token_ms,
                     total_time_ms,
-                    tokens_per_second,
+                    avg_tokens_per_second: tokens_per_second,
                 });
             }
             Err(e) => {
@@ -251,6 +257,7 @@ async fn send_request(
     base_url: &str,
     model: &str,
     content: &str,
+    max_tokens: u32,
 ) -> Result<ChatResponse> {
     let request = ChatRequest {
         model: model.to_string(),
@@ -259,7 +266,7 @@ async fn send_request(
             content: content.to_string(),
         }],
         temperature: Some(0.8),
-        max_tokens: Some(4000),
+        max_tokens: Some(max_tokens),
     };
 
     let response = client
@@ -281,13 +288,14 @@ async fn send_request_with_timing(
     base_url: &str,
     model: &str,
     content: &str,
+    max_tokens: u32,
 ) -> Result<(f64, f64, usize)> {
     let start_time = std::time::Instant::now();
     let time_to_first_token = std::time::Instant::now();
 
     // This is a simplified version - in a real implementation, we'd use streaming
     // to measure time to first token accurately
-    let response = send_request(client, base_url, model, content).await?;
+    let response = send_request(client, base_url, model, content, max_tokens).await?;
 
     let total_time = start_time.elapsed().as_millis() as f64;
     let time_to_first_token_ms = time_to_first_token.elapsed().as_millis() as f64;
@@ -296,7 +304,10 @@ async fn send_request_with_timing(
     Ok((time_to_first_token_ms, total_time, tokens_received))
 }
 
-fn calculate_average_metrics(results: Vec<BenchmarkResult>, prompt: Option<&str>) -> BenchmarkResult {
+fn calculate_aggregate_metrics(
+    results: Vec<BenchmarkResult>,
+    prompt: Option<&str>,
+) -> BenchmarkResult {
     if results.is_empty() {
         panic!("Cannot calculate average of empty results");
     }
@@ -306,10 +317,8 @@ fn calculate_average_metrics(results: Vec<BenchmarkResult>, prompt: Option<&str>
         .map(|r| r.time_to_first_token_ms)
         .sum::<f64>()
         / results.len() as f64;
-    let total_time =
-        results.iter().map(|r| r.total_time_ms).sum();
-    let total_tokens =
-        results.iter().map(|r| r.token_count).sum();
+    let total_time = results.iter().map(|r| r.total_time_ms).sum();
+    let total_tokens = results.iter().map(|r| r.token_count).sum();
     let avg_tokens_per_sec = total_tokens as f64 / total_time * 1000f64;
 
     BenchmarkResult {
@@ -318,7 +327,7 @@ fn calculate_average_metrics(results: Vec<BenchmarkResult>, prompt: Option<&str>
         time_to_first_token_ms: avg_time_to_first,
         token_count: total_tokens,
         total_time_ms: total_time,
-        tokens_per_second: avg_tokens_per_sec,
+        avg_tokens_per_second: avg_tokens_per_sec,
     }
 }
 
@@ -334,7 +343,7 @@ fn display_results(results: &[BenchmarkResult]) {
         );
         println!("Total output tokens: {:.2}", result.token_count);
         println!("Total time: {:.2}s", result.total_time_ms / 1000f64);
-        println!("Tokens per second: {:.2}\n", result.tokens_per_second);
+        println!("Tokens per second: {:.2}\n", result.avg_tokens_per_second);
     }
 }
 
